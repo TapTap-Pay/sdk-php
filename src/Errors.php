@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TapTap\Pay;
 
+use Taptap\Common\V1\ErrorInfo;
 use TapTap\Pay\Connect\Code;
 use TapTap\Pay\Connect\Error;
 
@@ -66,6 +67,43 @@ final class Errors
     public static function isFailedPrecondition(\Throwable $err): bool
     {
         return self::codeOf($err) === Code::FAILED_PRECONDITION;
+    }
+
+    /**
+     * Unpacks the structured {@see ErrorInfo} detail attached to a
+     * Connect {@see Error}, or null if none is present.
+     */
+    public static function errorInfo(\Throwable $err): ?ErrorInfo
+    {
+        if (!$err instanceof Error) {
+            return null;
+        }
+        foreach ($err->details as $detail) {
+            if (!is_array($detail) || ($detail['type'] ?? null) !== 'taptap.common.v1.ErrorInfo') {
+                continue;
+            }
+            $value = $detail['value'] ?? null;
+            if (!is_string($value)) {
+                continue;
+            }
+            $b64 = strtr($value, '-_', '+/');
+            $rem = strlen($b64) % 4;
+            if ($rem !== 0) {
+                $b64 .= str_repeat('=', 4 - $rem);
+            }
+            $bytes = base64_decode($b64, true);
+            if ($bytes === false) {
+                continue;
+            }
+            $info = new ErrorInfo();
+            try {
+                $info->mergeFromString($bytes);
+                return $info;
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private static function codeOf(\Throwable $err): ?string

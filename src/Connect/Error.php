@@ -24,17 +24,35 @@ class Error extends \RuntimeException
     /** Connect code constant (e.g. {@see Code::NOT_FOUND}). */
     public readonly string $connectCode;
 
+    /**
+     * Raw Connect error details decoded from the JSON error body.
+     *
+     * @var list<array<string, mixed>>
+     */
+    public readonly array $details;
+
+    /**
+     * @param list<array<string, mixed>> $details
+     */
     public function __construct(
         string $connectCode,
         string $message,
         ?\Throwable $previous = null,
+        array $details = [],
     ) {
         parent::__construct($message, 0, $previous);
         $this->connectCode = $connectCode;
+        $this->details = $details;
     }
 
     public function getConnectCode(): string
     {
         return $this->connectCode;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function getDetails(): array
+    {
+        return $this->details;
     }
 }

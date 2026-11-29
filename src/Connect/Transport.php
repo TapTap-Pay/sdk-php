@@ -136,6 +136,7 @@ final class Transport
         // is missing or malformed.
         $code = Code::fromHttpStatus($status);
         $message = "HTTP " . $status;
+        $details = [];
         if ($respBody !== "") {
             $decoded = json_decode($respBody, true);
             if (is_array($decoded)) {
@@ -145,9 +146,12 @@ final class Transport
                 if (isset($decoded["message"]) && is_string($decoded["message"])) {
                     $message = $decoded["message"];
                 }
+                if (isset($decoded["details"]) && is_array($decoded["details"])) {
+                    $details = array_values(array_filter($decoded["details"], 'is_array'));
+                }
             }
         }
-        throw new Error($code, $message);
+        throw new Error($code, $message, null, $details);
     }
 
     /**

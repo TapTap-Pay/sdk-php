@@ -4,27 +4,29 @@ declare(strict_types=1);
 
 namespace TapTap\Pay;
 
+use Taptap\Common\V1\PageResponse;
+
 /**
- * Page iteration helpers for List endpoints. The TapTap-Pay API
- * returns 1-indexed pages with a {@see \Common\V1\PaginatedResponseMeta}
- * carrying `total_pages`; these helpers walk them lazily.
+ * Cursor-based page iteration helpers for List endpoints.
  *
- * The fetch callback returns an array `[items, meta]`:
+ * The fetch callback receives `$pageToken` (`""` for the first page) and
+ * returns an array `[items, page]`:
  *
  *   - items: list<T> for the current page
- *   - meta:  \Common\V1\PaginatedResponseMeta|null
+ *   - page:  \Taptap\Common\V1\PageResponse|null
  *
  * Example:
  *
- *     foreach (Pagination::pages(fn ($page) => (function () use ($client, $page) {
- *         $resp = $client->paymentLinks->listPaymentLinks(
- *             (new ListPaymentLinksRequest())
- *                 ->setPagination((new PaginationRequestData())->setPage($page)->setPageSize(100)),
+ *     foreach (Pagination::pages(function (string $pageToken) use ($client, $vendorId) {
+ *         $resp = $client->subvendors->listSubvendors(
+ *             (new ListSubvendorsRequest())
+ *                 ->setVendorId($vendorId)
+ *                 ->setPage((new PageRequest())->setPageToken($pageToken)->setPageSize(100)),
  *         );
- *         return [iterator_to_array($resp->getLinks()), $resp->getMeta()];
- *     })()) as $page) {
- *         foreach ($page->items as $link) {
- *             echo $link->getId(), "\n";
+ *         return [iterator_to_array($resp->getSubvendors()), $resp->getPage()];
+ *     }) as $page) {
+ *         foreach ($page->items as $subvendor) {
+ *             echo $subvendor->getId(), "\n";
  *         }
  *     }
  */
@@ -38,23 +40,23 @@ final class Pagination
      * Walks every page of a List endpoint, yielding one {@see Page}
      * at a time.
      *
-     * @param callable(int): array{0: array, 1: ?object} $fetch
+     * @param callable(string): array{0: array, 1: ?PageResponse} $fetch
      * @return \Generator<int, Page>
      */
     public static function pages(callable $fetch): \Generator
     {
-        $page = 1;
+        $pageToken = '';
         while (true) {
-            [$items, $meta] = $fetch($page);
-            yield new Page($items, $meta);
-            if ($meta === null) {
+            [$items, $page] = $fetch($pageToken);
+            yield new Page($items, $page);
+            if ($page === null) {
                 return;
             }
-            $totalPages = $meta->getTotalPages();
-            if ($page >= $totalPages) {
+            $nextPageToken = $page->getNextPageToken();
+            if ($nextPageToken === '') {
                 return;
             }
-            $page++;
+            $pageToken = $nextPageToken;
         }
     }
 

@@ -17,10 +17,11 @@
     },
     "autoload": {
         "psr-4": {
-            "TapTap\\Pay\\": "src/"
+            "TapTap\\Pay\\": "src/",
+            "Taptap\\": "gen/Taptap/"
         },
         "classmap": [
-            "gen/"
+            "gen/GPBMetadata"
         ]
     },
     "autoload-dev": {
