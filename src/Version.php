@@ -10,5 +10,5 @@ namespace TapTap\Pay;
  */
 final class Version
 {
-    public const VALUE = "0.0.4";
+    public const VALUE = "0.1.0";
 }
